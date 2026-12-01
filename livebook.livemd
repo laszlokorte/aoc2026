@@ -7,34 +7,54 @@ Mix.install([
 ])
 ```
 
+## AOC Helper
+
+```elixir
+defmodule Aoc do
+  def day(label, fun) do
+    output = Kino.Frame.new(placeholder: false)
+
+    form =
+      Kino.Control.form(
+        [
+          part_2: Kino.Input.checkbox("Part 2", default: false),
+          input: Kino.Input.textarea("Input", rows: 3)
+        ],
+        grid: 2,
+        submit: "Submit"
+      )
+
+    Kino.listen(form, fn %{data: %{input: input, part_2: part2}} ->
+      fun.(input, part2)
+      |> then(&Kino.Text.new("Result: #{&1}"))
+      |> then(&Kino.Frame.render(output, &1))
+    end)
+
+    Kino.Layout.grid([
+      Kino.Text.new(label, style: [font_size: "1.4em", font_weight: "bold"]),
+      Kino.Layout.grid([form, output], columns: 2)
+    ])
+  end
+end
+
+Kino.nothing()
+```
+
 ## Day 1
 
 ```elixir
-output = Kino.Frame.new(placeholder: false)
+Aoc.day(
+  "Day 1",
+  fn input, part2 ->
+    order = if(part2, do: :asc, else: :desc)
 
-form =
-  Kino.Control.form(
-    [
-      input: Kino.Input.textarea("Input", rows: 3),
-      asc: Kino.Input.checkbox("Least (Part 2)", default: false)
-    ],
-    grid: 2,
-    submit: "Submit"
-  )
-
-Kino.listen(form, fn %{data: %{input: input, asc: asc}} ->
-  order = if(asc, do: :asc, else: :desc)
-
-  input
-  |> String.split("\n", trim: true)
-  |> Enum.map(&String.to_integer/1)
-  |> Enum.frequencies()
-  |> Enum.sort_by(&elem(&1, 1), order)
-  |> Enum.take(3)
-  |> Enum.product_by(&elem(&1, 0))
-  |> then(&Kino.Text.new("Result: #{&1}"))
-  |> then(&Kino.Frame.render(output, &1))
-end)
-
-Kino.Layout.grid([form, output], columns: 2)
+    input
+    |> String.split("\n", trim: true)
+    |> Enum.map(&String.to_integer/1)
+    |> Enum.frequencies()
+    |> Enum.sort_by(&elem(&1, 1), order)
+    |> Enum.take(3)
+    |> Enum.product_by(&elem(&1, 0))
+  end
+)
 ```
