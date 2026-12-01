@@ -1,0 +1,48 @@
+# AOC 2026
+
+```elixir
+Mix.install([
+  {:nx, "~> 1.1"},
+  {:kino, "~> 0.19.1"}
+])
+```
+
+## Day 1
+
+```elixir
+output = Kino.Frame.new(placeholder: false)
+
+form =
+  Kino.Control.form(
+    [
+      input: Kino.Input.textarea("Input", rows: 3),
+      asc: Kino.Input.checkbox("Least (Part 2)", default: false)
+    ],
+    grid: 2,
+    submit: "Submit"
+  )
+
+Kino.listen(form, fn %{data: %{input: input, asc: asc}} ->
+  input
+  |> String.split()
+  |> Enum.map(&Integer.parse/1)
+  |> Enum.flat_map(fn
+    {i, ""} -> [i]
+    _ -> []
+  end)
+  |> Enum.frequencies()
+  |> Enum.sort_by(&elem(&1, 1), if(asc, do: :asc, else: :desc))
+  |> Enum.take(3)
+  |> Enum.product_by(&elem(&1, 0))
+  |> then(&Kino.Text.new("Result: #{&1}"))
+  |> then(&Kino.Frame.render(output, &1))
+end)
+
+Kino.Layout.grid(
+  [
+    form,
+    output
+  ],
+  columns: 2
+)
+```
