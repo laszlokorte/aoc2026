@@ -23,26 +23,18 @@ form =
   )
 
 Kino.listen(form, fn %{data: %{input: input, asc: asc}} ->
+  order = if(asc, do: :asc, else: :desc)
+
   input
-  |> String.split()
-  |> Enum.map(&Integer.parse/1)
-  |> Enum.flat_map(fn
-    {i, ""} -> [i]
-    _ -> []
-  end)
+  |> String.split("\n", trim: true)
+  |> Enum.map(&String.to_integer/1)
   |> Enum.frequencies()
-  |> Enum.sort_by(&elem(&1, 1), if(asc, do: :asc, else: :desc))
+  |> Enum.sort_by(&elem(&1, 1), order)
   |> Enum.take(3)
   |> Enum.product_by(&elem(&1, 0))
   |> then(&Kino.Text.new("Result: #{&1}"))
   |> then(&Kino.Frame.render(output, &1))
 end)
 
-Kino.Layout.grid(
-  [
-    form,
-    output
-  ],
-  columns: 2
-)
+Kino.Layout.grid([form, output], columns: 2)
 ```
