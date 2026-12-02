@@ -11,8 +11,61 @@ Mix.install([
 
 ```elixir
 defmodule Aoc do
-  def day(label, fun) do
+  def day(label, fun, tests \\ []) do
     output = Kino.Frame.new(placeholder: false)
+
+    for {{inp, p1, p2}, i} <- tests |> Enum.with_index(1) do
+      a1 = if(p1 != :skip, do: fun.(inp, false))
+      a2 = if(p2 != :skip, do: fun.(inp, true))
+
+      Kino.Frame.append(
+        output,
+        Kino.Layout.grid([
+          Kino.Text.new("Test ##{i}", style: [font_weight: "bold"]),
+          Kino.Text.new(inspect(inp)),
+          if(p1 != :skip,
+            do:
+              Kino.Layout.grid(
+                [
+                  Kino.Text.new("Part 1", style: [font_weight: "bold"]),
+                  Kino.Text.new("#{p1}"),
+                  Kino.Text.new("#{a1}"),
+                  Kino.Text.new(if(a1 == p1, do: "✅", else: "❌"))
+                ],
+                columns: 4
+              ),
+            else:
+              Kino.Layout.grid(
+                [
+                  Kino.Text.new("Part 1", style: [font_weight: "bold"]),
+                  Kino.Text.new("skipped", style: [color: "gray"])
+                ],
+                columns: 4
+              )
+          ),
+          if(p2 != :skip,
+            do:
+              Kino.Layout.grid(
+                [
+                  Kino.Text.new("Part 2", style: [font_weight: "bold"]),
+                  Kino.Text.new("#{p2}"),
+                  Kino.Text.new("#{a2}"),
+                  Kino.Text.new(if(a2 == p2, do: "✅", else: "❌"))
+                ],
+                columns: 4
+              ),
+            else:
+              Kino.Layout.grid(
+                [
+                  Kino.Text.new("Part 2", style: [font_weight: "bold"]),
+                  Kino.Text.new("skipped", style: [color: "gray"])
+                ],
+                columns: 4
+              )
+          )
+        ])
+      )
+    end
 
     form =
       Kino.Control.form(
@@ -57,7 +110,11 @@ Aoc.day(
     |> Enum.sort_by(&elem(&1, 1), order)
     |> Enum.take(3)
     |> Enum.product_by(&elem(&1, 0))
-  end
+  end,
+  [
+    {[57, 57, 55, 57, 76, 78, 57, 45, 43, 78, 43, 76, 43, 78, 57, 45, 57, 76, 43, 43, 76]
+     |> Enum.join("\n"), 186_276, 193_050}
+  ]
 )
 ```
 
@@ -73,12 +130,16 @@ Aoc.day(
     start = ?r
     # lookup table for color->index
     # red orange yellow green blue violet
-    waypoints = "roygbv" |> String.to_charlist() |> Enum.with_index() |> Map.new()
-    waypoint_count = Enum.count(waypoints)
+    waypoints = ~c"roygbv" |> Enum.with_index() |> Map.new()
+    waypoint_count = map_size(waypoints)
 
     # cyclic distance from a to b, always positive in [1..6]
     distance = fn
-      [a, b] -> rem(b - a + waypoint_count - 1, waypoint_count) + 1
+      [a, b] when is_integer(a) and is_integer(b) ->
+        rem(b - a + waypoint_count - 1, waypoint_count) + 1
+
+      _ ->
+        0
     end
 
     if part2 do
@@ -86,7 +147,6 @@ Aoc.day(
       opt_waypoints = Map.put(waypoints, start, :infinity)
 
       input
-      |> String.trim()
       |> String.to_charlist()
       |> Enum.frequencies()
       # reorder distict program commands in reverse world waypoint order
@@ -108,6 +168,15 @@ Aoc.day(
     |> Enum.map(distance)
     # total distance
     |> Enum.sum()
-  end
+  end,
+  [
+    {"rybryb", 16, :skip},
+    {"roygbv", 11, :skip},
+    {"vbgyor", 30, :skip},
+    {"vvvvvv", 35, :skip},
+    {"vrvbvg", :skip, 33},
+    {"groovyyoyo", :skip, 55},
+    {"roygbvroygbvroygbv", :skip, 103}
+  ]
 )
 ```
