@@ -65,30 +65,41 @@ Aoc.day(
 Aoc.day(
   "Day 2",
   fn input, part2 ->
-    waypoints = "roygbv" |> String.to_charlist() |> Enum.with_index() |> Map.new()
+    # we always start at red (r) waypoint
     start = ?r
+    # lookup table for color->index
+    waypoints = "roygbv" |> String.to_charlist() |> Enum.with_index() |> Map.new()
+    waypoint_count = Enum.count(waypoints)
 
-    program =
-      if part2 do
-        freqs = input |> String.to_charlist() |> Enum.frequencies()
+    # cyclic distance from a to b, always positive in [1..6]
+    distance = fn
+      [a, b] -> rem(b - a + waypoint_count - 1, waypoint_count) + 1
+    end
 
-        input
-        |> String.to_charlist()
-        |> Enum.uniq()
-        |> Enum.sort_by(&if(&1 == start, do: :infinity, else: Map.get(waypoints, &1)), :desc)
-        |> Enum.map_join(&List.duplicate(&1, Map.get(freqs, &1)))
-      else
-        input
-      end
+    if part2 do
+      # prefer start waypoint (r)
+      opt_waypoints = Map.put(waypoints, start, :infinity)
 
-    program
+      input
+      |> String.trim()
+      |> String.to_charlist()
+      |> Enum.frequencies()
+      # reorder distict program commands in reverse world waypoint order
+      |> Enum.sort_by(&Map.get(opt_waypoints, elem(&1, 0)), :desc)
+      # and restore total number of commands
+      |> Enum.map_join(&List.duplicate(elem(&1, 0), elem(&1, 1)))
+    else
+      input
+    end
     |> String.to_charlist()
+    # prepend start position
     |> then(&[start | &1])
+    # look up world indicies
     |> Enum.map(&Map.get(waypoints, &1))
+    # pairwise distance
     |> Enum.chunk_every(2, 1, :discard)
-    |> Enum.map(fn
-      [a, b] -> rem(b - a + Enum.count(waypoints) - 1, Enum.count(waypoints)) + 1
-    end)
+    |> Enum.map(distance)
+    # total distance
     |> Enum.sum()
   end
 )
