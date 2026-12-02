@@ -42,6 +42,8 @@ Kino.nothing()
 
 ## Day 1
 
+https://adventofcode.com/2026/day/1
+
 ```elixir
 Aoc.day(
   "Day 1",
@@ -60,6 +62,8 @@ Aoc.day(
 ```
 
 ## Day 2
+
+https://adventofcode.com/2026/day/2
 
 ```elixir
 Aoc.day(
@@ -88,17 +92,18 @@ Aoc.day(
       # reorder distict program commands in reverse world waypoint order
       # but use the `opt_waypoints` to keep red(r) at the start
       |> Enum.sort_by(&Map.get(opt_waypoints, elem(&1, 0)), :desc)
-      # and restore total number of commands
+      # and expand single commands back into their original count
+      # to restore total number of commands
       |> Enum.map_join(&List.duplicate(elem(&1, 0), elem(&1, 1)))
     else
       input
     end
     |> String.to_charlist()
-    # prepend start position
+    # prepend start position (r/red)
     |> then(&[start | &1])
-    # look up world indicies
+    # look up world indicies for each program command/step
     |> Enum.map(&Map.get(waypoints, &1))
-    # pairwise distance
+    # pairwise distance with overlapping windows
     |> Enum.chunk_every(2, 1, :discard)
     |> Enum.map(distance)
     # total distance
