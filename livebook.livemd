@@ -75,7 +75,7 @@ Aoc.day(
         input
         |> String.to_charlist()
         |> Enum.uniq()
-        |> Enum.sort_by(&if(&1 == ?r, do: :infinity, else: Map.get(waypoints, &1)), :desc)
+        |> Enum.sort_by(&if(&1 == start, do: :infinity, else: Map.get(waypoints, &1)), :desc)
         |> Enum.map_join(&List.duplicate(&1, Map.get(freqs, &1)))
       else
         input
