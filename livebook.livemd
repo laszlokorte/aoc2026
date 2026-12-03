@@ -180,3 +180,139 @@ Aoc.day(
   ]
 )
 ```
+
+## Day 3
+
+```elixir
+Aoc.day(
+  "Day 3",
+  fn input, part2 ->
+    corners =
+      String.split(input)
+      |> Enum.map(&String.to_charlist/1)
+      |> Enum.with_index()
+      |> Enum.flat_map(fn {r, y} ->
+        Enum.with_index(r) |> Enum.map(fn {c, x} -> {{x, y}, c} end)
+      end)
+      |> Enum.filter(&(elem(&1, 1) == ?#))
+      |> Enum.map(&elem(&1, 0))
+      |> MapSet.new()
+
+    width = corners |> Enum.map(&elem(&1, 0)) |> Enum.max()
+    height = corners |> Enum.map(&elem(&1, 1)) |> Enum.max()
+
+    for left <- 0..(width - 1),
+        top <- 0..(height - 1),
+        size <- if(part2, do: 1..(width + height), else: 1..min(width, height)),
+        rot <- if(part2, do: 0..(size - 1), else: 0..0),
+        MapSet.member?(corners, {left + rot, top}),
+        MapSet.member?(corners, {left + size - rot, top + size}),
+        MapSet.member?(corners, {left + size, top + rot}),
+        MapSet.member?(corners, {left, top + size - rot}) do
+      1
+    end
+    |> Enum.sum()
+  end,
+  [
+    {
+      "#...#
+.....
+.....
+.....
+#...#",
+      1,
+      :skip
+    },
+    {".#..#
+.....
+.....
+.#..#
+.....", 1, :skip},
+    {".....
+.....
+.##..
+.##..
+.....", 1, :skip},
+    {"#.###
+.##.#
+##.##
+.#.#.
+.##.#", 1, 5},
+    {"#..#
+.##.
+.##.
+#..#", 2, :skip},
+    {"#...#
+.....
+..#.#
+.....
+#.#.#", 2, :skip},
+    {"#...#..
+.......
+..#...#
+.......
+#...#..
+.......
+..#...#", 2, :skip},
+    {".##..
+.##.#
+.....
+#.##.
+..##.", 2, :skip},
+    {"#.#.#
+.....
+#.#.#
+.....
+#.#.#", 5, :skip},
+    {"#####
+#####
+#####
+#####
+#####", 30, :skip},
+    {"#######
+#######
+#######
+#######
+#######
+#######
+#######
+", :skip, 196},
+    {"#...#
+.....
+.....
+.....
+#...#", 1, 1},
+    {".#...
+....#
+.....
+#....
+...#.", 0, 1},
+    {"..#..
+.....
+#...#
+.....
+..#..", 0, 1},
+    {"....#..
+.......
+#......
+.......
+......#
+.......
+..#....", 0, 1},
+    {"#..#..#
+.......
+.......
+#..#..#
+.......
+.......
+#..#..#", 5, 6},
+    {"..#....
+....#..
+.#....#
+...#...
+#....#.
+..#....
+....#..", 0, 6}
+  ]
+)
+```
