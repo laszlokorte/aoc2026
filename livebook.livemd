@@ -187,6 +187,7 @@ Aoc.day(
 Aoc.day(
   "Day 3",
   fn input, part2 ->
+    # extract tree (#) positions into Set of {x,y} tuples
     corners =
       String.split(input)
       |> Enum.map(&String.to_charlist/1)
@@ -198,13 +199,17 @@ Aoc.day(
       |> Enum.map(&elem(&1, 0))
       |> MapSet.new()
 
+    # bottom/right most tree
     width = corners |> Enum.map(&elem(&1, 0)) |> Enum.max()
     height = corners |> Enum.map(&elem(&1, 1)) |> Enum.max()
 
+    # shift square window of various sizes from left to right, top to bottom
     for left <- 0..(width - 1),
         top <- 0..(height - 1),
         size <- 1..min(width, height),
+        # for part2 try each possible rotation of the square
         rot <- if(part2, do: 0..(size - 1), else: 0..0),
+        # check if all 4 corners are in the set of trees
         MapSet.member?(corners, {left + rot, top}),
         MapSet.member?(corners, {left + size - rot, top + size}),
         MapSet.member?(corners, {left + size, top + rot}),
