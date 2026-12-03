@@ -209,7 +209,7 @@ Aoc.day(
     |> Task.async_stream(
       # parallelize for each top left corner
       fn {left, top} ->
-        # try all possiblesizes
+        # try all possible sizes
         for size <- 1..min(width, height),
             # for part 2 try all rotations
             rot <- if(part2, do: 0..(size - 1), else: 0..0),
@@ -220,6 +220,170 @@ Aoc.day(
             reduce: 0 do
           acc -> acc + 1
         end
+      end,
+      max_concurrency: System.schedulers_online(),
+      ordered: false,
+      timeout: :infinity
+    )
+    # collect concurent results
+    |> Enum.reduce(0, fn {:ok, count}, acc -> acc + count end)
+  end,
+  [
+    {
+      "#...#
+.....
+.....
+.....
+#...#",
+      1,
+      :skip
+    },
+    {".#..#
+.....
+.....
+.#..#
+.....", 1, :skip},
+    {".....
+.....
+.##..
+.##..
+.....", 1, :skip},
+    {"#.###
+.##.#
+##.##
+.#.#.
+.##.#", 1, 5},
+    {"#..#
+.##.
+.##.
+#..#", 2, :skip},
+    {"#...#
+.....
+..#.#
+.....
+#.#.#", 2, :skip},
+    {"#...#..
+.......
+..#...#
+.......
+#...#..
+.......
+..#...#", 2, :skip},
+    {".##..
+.##.#
+.....
+#.##.
+..##.", 2, :skip},
+    {"#.#.#
+.....
+#.#.#
+.....
+#.#.#", 5, :skip},
+    {"#####
+#####
+#####
+#####
+#####", 30, :skip},
+    {"#######
+#######
+#######
+#######
+#######
+#######
+#######
+", :skip, 196},
+    {"#...#
+.....
+.....
+.....
+#...#", 1, 1},
+    {".#...
+....#
+.....
+#....
+...#.", 0, 1},
+    {"..#..
+.....
+#...#
+.....
+..#..", 0, 1},
+    {"....#..
+.......
+#......
+.......
+......#
+.......
+..#....", 0, 1},
+    {"#..#..#
+.......
+.......
+#..#..#
+.......
+.......
+#..#..#", 5, 6},
+    {"..#....
+....#..
+.#....#
+...#...
+#....#.
+..#....
+....#..", 0, 6}
+  ]
+)
+```
+
+## Day 3 (via Nx)
+
+```elixir
+Aoc.day(
+  "Day 3 (Nx)",
+  fn input, part2 ->
+    # turn world into tensor of zero (empty) and one (tree)
+    world =
+      String.split(input)
+      |> Enum.map(&String.to_charlist/1)
+      |> Enum.map(fn r ->
+        Enum.map(r, &if(&1 == ?#, do: 1, else: 0))
+      end)
+      |> Nx.tensor()
+      |> Nx.new_axis(0)
+      |> Nx.new_axis(0)
+
+    # size of the world
+    {_, _, width, height} = Nx.shape(world)
+
+    # generate convolution kernels for each possible square size
+    for size <- 2..min(width, height),
+        # and for each possible rotation for part 2
+        rot <- if(part2, do: 0..(size - 2), else: 0..0) do
+      Nx.indexed_put(
+        # create square kernel of {size, size} filled with zeros
+        Nx.broadcast(0, {size, size}),
+        # the positions to place the four ones 
+        # for the corners of the square
+        Nx.tensor([
+          [0, rot],
+          [rot, size - 1],
+          [size - 1, size - 1 - rot],
+          [size - 1 - rot, 0]
+        ]),
+        # the 4 ones to place into the positions
+        Nx.broadcast(1, {4})
+      )
+      # nx requires tensor to be 4d for convolution
+      |> Nx.new_axis(0)
+      |> Nx.new_axis(0)
+    end
+    |> Task.async_stream(
+      # parallelize for each top left corner
+      fn square ->
+        # convolve the square kernel template with the world
+        Nx.conv(world, square)
+        # search for all values of "4" in the result (== all 4 corners matched)
+        |> Nx.equal(4)
+        # sum the number of matches
+        |> Nx.sum()
+        |> Nx.to_number()
       end,
       max_concurrency: System.schedulers_online(),
       ordered: false,
