@@ -3,7 +3,8 @@
 ```elixir
 Mix.install([
   {:nx, "~> 1.1"},
-  {:kino, "~> 0.19.1"}
+  {:kino, "~> 0.19.1"},
+  {:exla, "~> 1.1"}
 ])
 ```
 
@@ -335,6 +336,8 @@ Aoc.day(
 ## Day 3 (via Nx)
 
 ```elixir
+Nx.global_default_backend(EXLA.Backend)
+
 Aoc.day(
   "Day 3 (Nx)",
   fn input, part2 ->
