@@ -205,18 +205,28 @@ Aoc.day(
 
     # shift square window of various sizes from left to right, top to bottom
     # but only use known trees as possible top left corners
-    for {left, top} <- corners,
-        size <- 1..min(width, height),
-        # for part2 try each possible rotation of the square
-        rot <- if(part2, do: 0..(size - 1), else: 0..0),
-        # check if all 4 corners are in the set of trees
-        MapSet.member?(corners, {left, top}),
-        MapSet.member?(corners, {left + size - 2 * rot, top + size}),
-        MapSet.member?(corners, {left + size - rot, top + rot}),
-        MapSet.member?(corners, {left - rot, top + size - rot}) do
-      1
-    end
-    |> Enum.sum()
+    corners
+    |> Task.async_stream(
+      # parallelize for each top left corner
+      fn {left, top} ->
+        # try all possiblesizes
+        for size <- 1..min(width, height),
+            # for part 2 try all rotations
+            rot <- if(part2, do: 0..(size - 1), else: 0..0),
+            # check if other 3 corners are trees
+            MapSet.member?(corners, {left + size - 2 * rot, top + size}),
+            MapSet.member?(corners, {left + size - rot, top + rot}),
+            MapSet.member?(corners, {left - rot, top + size - rot}),
+            reduce: 0 do
+          acc -> acc + 1
+        end
+      end,
+      max_concurrency: System.schedulers_online(),
+      ordered: false,
+      timeout: :infinity
+    )
+    # collect concurent results
+    |> Enum.reduce(0, fn {:ok, count}, acc -> acc + count end)
   end,
   [
     {
