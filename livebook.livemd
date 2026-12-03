@@ -203,7 +203,7 @@ Aoc.day(
 
     for left <- 0..(width - 1),
         top <- 0..(height - 1),
-        size <- if(part2, do: 1..(width + height), else: 1..min(width, height)),
+        size <- 1..min(width, height),
         rot <- if(part2, do: 0..(size - 1), else: 0..0),
         MapSet.member?(corners, {left + rot, top}),
         MapSet.member?(corners, {left + size - rot, top + size}),
