@@ -3,8 +3,7 @@
 ```elixir
 Mix.install([
   {:nx, "~> 1.1"},
-  {:kino, "~> 0.19.1"},
-  {:exla, "~> 1.1"}
+  {:kino, "~> 0.19.1"}
 ])
 ```
 
@@ -336,8 +335,6 @@ Aoc.day(
 ## Day 3 (via Nx)
 
 ```elixir
-Nx.global_default_backend(EXLA.Backend)
-
 Aoc.day(
   "Day 3 (Nx)",
   fn input, part2 ->
@@ -349,6 +346,7 @@ Aoc.day(
         Enum.map(r, &if(&1 == ?#, do: 1, else: 0))
       end)
       |> Nx.tensor()
+      # nx requires tensor to be 4d for convolution
       |> Nx.new_axis(0)
       |> Nx.new_axis(0)
 
@@ -356,19 +354,19 @@ Aoc.day(
     {_, _, width, height} = Nx.shape(world)
 
     # generate convolution kernels for each possible square size
-    for size <- 2..min(width, height),
+    for size <- 1..min(width, height),
         # and for each possible rotation for part 2
-        rot <- if(part2, do: 0..(size - 2), else: 0..0) do
+        rot <- if(part2, do: 0..(size - 1), else: 0..0) do
       Nx.indexed_put(
         # create square kernel of {size, size} filled with zeros
-        Nx.broadcast(0, {size, size}),
+        Nx.broadcast(0, {size + 1, size + 1}),
         # the positions to place the four ones 
         # for the corners of the square
         Nx.tensor([
           [0, rot],
-          [rot, size - 1],
-          [size - 1, size - 1 - rot],
-          [size - 1 - rot, 0]
+          [rot, size],
+          [size, size - rot],
+          [size - rot, 0]
         ]),
         # the 4 ones to place into the positions
         Nx.broadcast(1, {4})
