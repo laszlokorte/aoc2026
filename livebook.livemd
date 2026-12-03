@@ -78,8 +78,17 @@ defmodule Aoc do
       )
 
     Kino.listen(form, fn %{data: %{input: input, part_2: part2}} ->
-      fun.(input, part2)
-      |> then(&Kino.Text.new("Result: #{&1}"))
+      Kino.Frame.render(output, Kino.Text.new("Running..."))
+
+      {us, result} =
+        :timer.tc(fn ->
+          fun.(input, part2)
+        end)
+
+      Kino.Layout.grid([
+        Kino.Text.new("Time: #{us/1000}ms"),
+        Kino.Text.new("Result: #{result}")
+      ])
       |> then(&Kino.Frame.render(output, &1))
     end)
 
