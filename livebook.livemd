@@ -517,30 +517,24 @@ Aoc.day(
       |> then(&if(part2, do: String.replace(&1, "\n", ""), else: &1))
       |> String.split("\n")
 
-    max_length = lines |> Enum.map(&String.length/1) |> Enum.max()
-    letters = ~c"rgbovy" |> Enum.with_index() |> Enum.map(fn {l, i} -> {i, l} end) |> Map.new()
+    lines
+    |> Enum.map(&String.to_charlist/1)
+    |> Enum.sum_by(fn bar_code ->
+      code_length = Enum.count(bar_code)
 
-    programs =
-      1..max_length
-      |> Stream.flat_map(fn l ->
-        0..(6 ** l)
-        |> Stream.map(fn i ->
-          for p <- l..1//-1 do
-            Map.fetch!(letters, rem(div(i, 6 ** (p - 1)), 6))
+      1..code_length
+      |> Enum.find(fn period ->
+        0..period
+        |> Enum.all?(fn phase ->
+          for i <- phase..code_length//period,
+              char = Enum.at(bar_code, i),
+              char != ??,
+              into: MapSet.new() do
+            char
           end
+          |> MapSet.size() <= 1
         end)
       end)
-
-    lines
-    |> Enum.map(&String.replace(&1, "?", "."))
-    |> Enum.map(&Regex.compile!(&1))
-    |> Enum.sum_by(fn l ->
-      Enum.find(programs, fn p ->
-        s = Stream.cycle(p) |> Enum.take(max_length * 2) |> List.to_string()
-
-        Regex.match?(l, s)
-      end)
-      |> Enum.count()
     end)
   end,
   [
@@ -552,8 +546,116 @@ o??v???y
 ??b?????
 ???",
       16,
-      16
-    }
+      :skip
+    },
+    {"rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r", :skip, 16}
+  ]
+)
+```
+
+## Day 4 (Nx)
+
+```elixir
+Aoc.day(
+  "Day 4",
+  fn input, part2 ->
+    letters = Nx.tensor(~c"roygbv")
+
+    input
+    |> then(&if(part2, do: String.replace(&1, "\n", ""), else: &1))
+    |> String.split("\n")
+    |> Enum.sum_by(fn bar_code ->
+      # turn barcode into 1D Tensor
+      x = Nx.tensor(String.to_charlist(bar_code))
+      # length of barcode
+      n = Nx.axis_size(x, 0)
+
+      # One-hot encoding: {6, n}
+      # tensor containing 0 or 1 for each letter
+      channels =
+        Nx.equal(
+          Nx.new_axis(letters, 1),
+          Nx.new_axis(x, 0)
+        )
+
+      # Autocorrelation along the last axis
+      ac = fn x ->
+        x
+        |> Nx.fft(length: 2 * n)
+        |> Nx.abs()
+        |> Nx.pow(2)
+        |> Nx.ifft()
+        |> Nx.real()
+        |> Nx.round()
+        |> Nx.slice_along_axis(0, n, axis: -1)
+      end
+
+      # Autocorrelation of each letter
+      correlations = ac.(channels)
+
+      # Autocorrelation of all known positions
+      known = ac.(Nx.sum(channels, axes: [0]))
+
+      # Conflicts at each offset
+      conflicts =
+        Nx.subtract(known, Nx.sum(correlations, axes: [0]))
+
+      # Check all candidate periods simultaneously
+      periods = Nx.add(Nx.iota({n, 1}), 1)
+      offsets = Nx.iota({1, n}, axis: 1)
+
+      valid =
+        Nx.remainder(offsets, periods)
+        |> Nx.equal(0)
+        |> Nx.logical_and(Nx.greater(conflicts, 0))
+        |> Nx.any(axes: [1])
+        |> Nx.logical_not()
+
+      # Shortest valid period
+      valid
+      |> Nx.argmax()
+      |> Nx.add(1)
+      |> Nx.to_number()
+    end)
+  end,
+  [
+    {
+      "rgbrgbrgbr
+?rv
+o??v???y
+??bg?v??
+??b?????
+???",
+      16,
+      :skip
+    },
+    {"rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r", :skip, 16}
   ]
 )
 ```
