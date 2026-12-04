@@ -512,27 +512,31 @@ Aoc.day(
 Aoc.day(
   "Day 4",
   fn input, part2 ->
-    lines =
-      input
-      |> then(&if(part2, do: String.replace(&1, "\n", ""), else: &1))
-      |> String.split("\n")
+    wildcard = ??
 
-    lines
+    input
+    |> then(&if(part2, do: String.replace(&1, "\n", ""), else: &1))
+    |> String.split()
     |> Enum.map(&String.to_charlist/1)
     |> Enum.sum_by(fn bar_code ->
       code_length = Enum.count(bar_code)
 
+      # program length must be <= barcode length
       1..code_length
       |> Enum.find(fn period ->
+        # a program of some length can only be valid if the barcode is periodic 
+        # regarding this length
         0..period
         |> Enum.all?(fn phase ->
-          for i <- phase..code_length//period,
-              char = Enum.at(bar_code, i),
-              char != ??,
-              into: MapSet.new() do
-            char
-          end
-          |> MapSet.size() <= 1
+          # starting at each phase offset
+          # pick all letters of periodic distance from the bar code 
+          phase..code_length//period
+          |> Enum.map(&Enum.at(bar_code, &1, ??))
+          # ignoring wildcard letters
+          |> Enum.reject(&(&1 == wildcard))
+          # and check if they are all the same
+          |> Enum.uniq()
+          |> Enum.count() <= 1
         end)
       end)
     end)
