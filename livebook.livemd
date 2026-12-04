@@ -86,7 +86,7 @@ defmodule Aoc do
         end)
 
       Kino.Layout.grid([
-        Kino.Text.new("Time: #{us/1000}ms"),
+        Kino.Text.new("Time: #{us / 1000}ms"),
         Kino.Text.new("Result: #{result}")
       ])
       |> then(&Kino.Frame.render(output, &1))
@@ -502,6 +502,58 @@ Aoc.day(
 #....#.
 ..#....
 ....#..", 0, 6}
+  ]
+)
+```
+
+## Day 4
+
+```elixir
+Aoc.day(
+  "Day 4",
+  fn input, part2 ->
+    lines =
+      input
+      |> then(&if(part2, do: String.replace(&1, "\n", ""), else: &1))
+      |> String.split("\n")
+
+    max_length = lines |> Enum.map(&String.length/1) |> Enum.max()
+    letters = ~c"rgbovy" |> Enum.with_index() |> Enum.map(fn {l, i} -> {i, l} end) |> Map.new()
+
+    programs =
+      1..max_length
+      |> Stream.flat_map(fn l ->
+        0..(6 ** l)
+        |> Stream.map(fn i ->
+          for p <- l..1//-1 do
+            Map.fetch!(letters, rem(div(i, 6 ** (p - 1)), 6))
+          end
+        end)
+      end)
+
+    lines
+    |> Enum.map(&String.replace(&1, "?", "."))
+    |> Enum.map(&Regex.compile!(&1))
+    |> Enum.sum_by(fn l ->
+      Enum.find(programs, fn p ->
+        s = Stream.cycle(p) |> Enum.take(max_length * 2) |> List.to_string()
+
+        Regex.match?(l, s)
+      end)
+      |> Enum.count()
+    end)
+  end,
+  [
+    {
+      "rgbrgbrgbr
+?rv
+o??v???y
+??bg?v??
+??b?????
+???",
+      16,
+      16
+    }
   ]
 )
 ```
