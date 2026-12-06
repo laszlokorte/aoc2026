@@ -16,7 +16,7 @@ defmodule Aoc do
 
     for {{inp, p1, p2}, i} <- tests |> Enum.with_index(1) do
       a1 = if(p1 != :skip, do: fun.(inp, false))
-      a2 = if(p2 != :skip, do: fun.(inp, true))
+      a2 = if(p2 != :skip, do: fun.(inp, :test))
 
       Kino.Frame.append(
         output,
@@ -727,7 +727,7 @@ Aoc.day(
            end
          end
          # for part 2 skip all numbers with more than 4 digits
-         |> Stream.reject(&(part2 and Enum.count(Integer.digits(&1)) > 4))
+         |> Stream.reject(&(part2 != false and Enum.count(Integer.digits(&1)) > 4))
          |> MapSet.new()}
       end)
 
@@ -770,23 +770,122 @@ Aoc.day(
         edge
       end
 
-    edges
-    |> Stream.unfold(fn es ->
-      neighbors = es |> Enum.frequencies_by(&elem(&1, 1))
-      grouped = neighbors |> Enum.group_by(&elem(&1, 1), &elem(&1, 0))
-      corners = Map.get(grouped, 2) |> MapSet.new()
-      sides = Map.get(grouped, 3) |> MapSet.new()
-      inside = Map.get(grouped, 4) |> MapSet.new()
-      outside = MapSet.union(corners, sides)
+    if part2 do
+      # for part 2 use the OPT digraph module for BFS
+      graph = :digraph.new()
 
-      {inside,
-       edges
-       |> Enum.reject(fn
-         {from, to} -> MapSet.member?(outside, from) or MapSet.member?(outside, to)
-       end)}
-    end)
-    |> Enum.find(&(MapSet.size(&1) == 1))
-    |> Enum.at(0)
+      # construct :digraph
+      for {from, to} <- edges do
+        :digraph.add_vertex(graph, from)
+        :digraph.add_vertex(graph, to)
+        :digraph.add_edge(graph, from, to)
+      end
+
+      # all vertices
+      vertices = :digraph.vertices(graph)
+      # corners are nodes with only two neighbors
+      corners =
+        for v <- :digraph.vertices(graph),
+            :digraph.out_degree(graph, v) == 2,
+            do: v
+
+      # select one corner
+      [a | others] = corners
+
+      # BFS wrapper
+      distance = fn from, to ->
+        if from == to do
+          0
+        else
+          length(:digraph.get_short_path(graph, from, to)) - 1
+        end
+      end
+
+      # select second corners thats closest to the first corner 
+      b = Enum.min_by(others, &distance.(a, &1))
+      # distance between corners
+      w = distance.(a, b)
+
+      # assign a 2d {x,y} position to each node.
+      # for each node of the graph calculate the distance to each for the two corners
+      # the graph being 2d grid we can expect the distances to be manhatten distance
+      layout =
+        Map.new(vertices, fn v ->
+          da = distance.(a, v)
+          db = distance.(b, v)
+
+          # two manhatten distances to two axis aligned reference points with known
+          # can be decomposed into two coordinates.
+
+          x = div(da - db + w, 2)
+          y = div(da + db - w, 2)
+
+          {v, {x, y}}
+        end)
+
+      # our target node positions differ between test and production environment
+      trans =
+        if(part2 == :test,
+          do: [
+            # {node name, x, y}
+            {"1", 11, 20},
+            {"2", 10, 22},
+            {"3", 12, 20}
+          ],
+          else: [
+            {"1", 47, 30},
+            {"2", 29, 59},
+            {"3", 56, 35}
+          ]
+        )
+
+      # 3x3 tensor/matrix of source coordinates 
+      source =
+        Nx.tensor(for({id, _, _} <- trans, {x, y} = layout[id], do: [x, y, 1]), type: :f64)
+
+      # 3x3 tensor/matrix of target coordinates 
+      target =
+        Nx.tensor(for({_, x, y} <- trans, do: [x, y, 1]), type: :f64)
+
+      # solve linear equation to get from source to target
+      transform = Nx.LinAlg.solve(source, target)
+
+      :digraph.delete(graph)
+
+      # node of interest differs between test and production
+      {xx, yy} = layout[if(part2 == :test, do: "7", else: "2026")]
+
+      # apply the linear transform derived from the linear equation to the node of interest position
+      Nx.tensor([xx, yy, 1])
+      |> Nx.dot(transform)
+      |> Nx.round()
+      |> Nx.as_type(:s64)
+      |> Nx.to_flat_list()
+      |> Enum.take(2)
+      |> Enum.join(",")
+    else
+      edges
+      # assuming the graph is a 2d square grid, 
+      # remove nodes on the sides (those with only 2 or 3 neighbors)
+      # until only one node is left
+      |> Stream.unfold(fn es ->
+        neighbors = es |> Enum.frequencies_by(&elem(&1, 1))
+        grouped = neighbors |> Enum.group_by(&elem(&1, 1), &elem(&1, 0))
+        corners = Map.get(grouped, 2) |> MapSet.new()
+        sides = Map.get(grouped, 3) |> MapSet.new()
+        inside = Map.get(grouped, 4) |> MapSet.new()
+        outside = MapSet.union(corners, sides)
+
+        {inside,
+         edges
+         |> Enum.reject(fn
+           {from, to} -> MapSet.member?(outside, from) or MapSet.member?(outside, to)
+         end)}
+      end)
+      |> Enum.find(&(MapSet.size(&1) == 1))
+      |> Enum.at(0)
+      |> String.to_integer()
+    end
   end,
   [
     {
@@ -798,7 +897,7 @@ Aoc.day(
 3-1
 8-3",
       6,
-      :skip
+      "12,22"
     }
   ]
 )
