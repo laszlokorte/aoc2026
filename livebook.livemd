@@ -753,3 +753,53 @@ Aoc.day(
   ]
 )
 ```
+
+## Day 6
+
+```elixir
+Aoc.day(
+  "Day 6",
+  fn input, part2 ->
+    # parse input into command tuples
+    edges =
+      for line <- String.split(input),
+          [from, tos] = String.split(line, "-", parts: 2),
+          to <- String.split(tos, ","),
+          edge <- [{from, to}, {to, from}],
+          into: MapSet.new() do
+        edge
+      end
+
+    edges
+    |> Stream.unfold(fn es ->
+      neighbors = es |> Enum.frequencies_by(&elem(&1, 1))
+      grouped = neighbors |> Enum.group_by(&elem(&1, 1), &elem(&1, 0))
+      corners = Map.get(grouped, 2) |> MapSet.new()
+      sides = Map.get(grouped, 3) |> MapSet.new()
+      inside = Map.get(grouped, 4) |> MapSet.new()
+      outside = MapSet.union(corners, sides)
+
+      {inside,
+       edges
+       |> Enum.reject(fn
+         {from, to} -> MapSet.member?(outside, from) or MapSet.member?(outside, to)
+       end)}
+    end)
+    |> Enum.find(&(MapSet.size(&1) == 1))
+    |> Enum.at(0)
+  end,
+  [
+    {
+      "7-8
+6-9,8
+1-4,6
+5-7,6,2
+9-2,4
+3-1
+8-3",
+      6,
+      :skip
+    }
+  ]
+)
+```
