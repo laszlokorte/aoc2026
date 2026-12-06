@@ -760,7 +760,7 @@ Aoc.day(
 Aoc.day(
   "Day 6",
   fn input, part2 ->
-    # parse input into command tuples
+    # parse input into symmetric edge {from, to} tuples
     edges =
       for line <- String.split(input),
           [from, tos] = String.split(line, "-", parts: 2),
@@ -864,6 +864,8 @@ Aoc.day(
       |> Enum.take(2)
       |> Enum.join(",")
     else
+      # part1:
+
       edges
       # assuming the graph is a 2d square grid, 
       # remove nodes on the sides (those with only 2 or 3 neighbors)
