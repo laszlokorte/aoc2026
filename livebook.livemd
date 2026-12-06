@@ -664,7 +664,7 @@ b?g??
 )
 ```
 
-## Day 5u
+## Day 5
 
 ```elixir
 Aoc.day(
