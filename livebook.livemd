@@ -663,3 +663,93 @@ b?g??
   ]
 )
 ```
+
+## Day 5u
+
+```elixir
+Aoc.day(
+  "Day 5",
+  fn input, part2 ->
+    # parse input into command tuples
+    buttons =
+      input
+      |> String.split(" ")
+      |> Enum.map(fn
+        "[bksp]" ->
+          {:div, 10}
+
+        "[oct]" ->
+          {:rebase, 8}
+
+        <<"[", d::binary-size(1), "]">> ->
+          {:digit, String.to_integer(d)}
+
+        <<"[*", d::binary-size(1), "]">> ->
+          {:mul, String.to_integer(d)}
+
+        <<"[/", d::binary-size(1), "]">> ->
+          {:div, String.to_integer(d)}
+
+        <<"[", s::binary-size(1), "->", r::binary-size(1), "]">> ->
+          {:rpl, String.to_integer(s), String.to_integer(r)}
+      end)
+
+    # anamorphism starting at value 0
+    unfold =
+      MapSet.new([0])
+
+      # iterate growing a tree with each possible button as child branch
+      |> Stream.unfold(fn vs ->
+        {vs,
+         for v <- vs, b <- buttons do
+           b
+           |> case do
+             {:digit, d} ->
+               v * 10 + d
+
+             {:div, d} ->
+               div(v, d)
+
+             {:mul, f} ->
+               f * v
+
+             {:rpl, a, b} ->
+               v
+               |> Integer.digits()
+               |> Enum.map(fn
+                 ^a -> b
+                 x -> x
+               end)
+               |> Integer.undigits()
+
+             {:rebase, a} ->
+               v |> Integer.digits(a) |> Integer.undigits(10)
+           end
+         end
+         # for part 2 skip all numbers with more than 4 digits
+         |> Stream.reject(&(part2 and Enum.count(Integer.digits(&1)) > 4))
+         |> MapSet.new()}
+      end)
+
+    if part2 do
+      unfold
+      |> Stream.chunk_every(2, 1)
+      |> Stream.take_while(fn [a, b] ->
+        MapSet.size(a) < MapSet.size(b)
+      end)
+      |> Enum.flat_map(&Enum.at(&1, 1))
+      |> MapSet.new()
+      |> Enum.sum()
+    else
+      unfold |> Enum.at(3) |> Enum.sum()
+    end
+  end,
+  [
+    {
+      "[9] [*9] [/2] [1->9] [oct] [bksp]",
+      4268,
+      35_332_647
+    }
+  ]
+)
+```
