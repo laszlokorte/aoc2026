@@ -790,7 +790,7 @@ Aoc.day(
             do: v
 
       # select one corner
-      [a | b, others] = corners
+      [a | others] = corners
 
       # BFS wrapper
       distance = fn from, to ->
