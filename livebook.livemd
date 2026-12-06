@@ -790,7 +790,7 @@ Aoc.day(
             do: v
 
       # select one corner
-      [a | others] = corners
+      [a | b, others] = corners
 
       # BFS wrapper
       distance = fn from, to ->
@@ -801,9 +801,10 @@ Aoc.day(
         end
       end
 
-      # select second corners thats closest to the first corner 
+      # select second corners thats closest to the first corner#
+      # (ie. any but not the diagonal opposite)
       b = Enum.min_by(others, &distance.(a, &1))
-      # distance between corners
+      # distance between corners (side length of square grid)
       w = distance.(a, b)
 
       # assign a 2d {x,y} position to each node.
@@ -811,12 +812,20 @@ Aoc.day(
       # the graph being 2d grid we can expect the distances to be manhatten distance
       layout =
         Map.new(vertices, fn v ->
+          # manhatten distances
+          # da == da_x + da_y
           da = distance.(a, v)
+          # db == db_x + db_y
           db = distance.(b, v)
 
           # two manhatten distances to two axis aligned reference points with known
           # can be decomposed into two coordinates.
+          # assuming an axis aligned grid, having choosen two corners on one side of the grid
+          # both selected corners have the same x (or y if flipped) coord,
+          # we know that for any other node (da_x + db_x) == w
+          # we also know that da_y == db_y
 
+          # this lets us reconstruct x and for for each node:
           x = div(da - db + w, 2)
           y = div(da + db - w, 2)
 
