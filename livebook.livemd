@@ -913,3 +913,86 @@ Aoc.day(
   ]
 )
 ```
+
+## Day 7
+
+```elixir
+Aoc.day(
+  "Day 7",
+  fn input, part2 ->
+    defs =
+      input
+      |> String.split("\n")
+      |> Enum.flat_map(fn
+        line ->
+          [var, def] = String.split(line, " is ", parts: 2)
+
+          def
+          |> case do
+            <<"at ", coords::binary>> ->
+              [x, y] = coords |> String.split(",", parts: 2) |> Enum.map(&String.to_integer/1)
+              [{var, {:abs, x, y}}]
+
+            <<"between ", pair::binary>> ->
+              [a, b] = pair |> String.split(" and ", parts: 2)
+              [{var, {:center, a, b}}]
+
+            rel ->
+              [offset, base] = rel |> String.split(" from ", parts: 2)
+              [dx, dy] = offset |> String.split(",") |> Enum.map(&String.to_integer/1)
+
+              if part2 do
+                [{var, {:rel, base, {dx, dy}}}, {base, {:rel, var, {-dx, -dy}}}]
+              else
+                [{var, {:rel, base, {dx, dy}}}]
+              end
+          end
+      end)
+      |> Map.new()
+
+    eval = fn eval, defs, k ->
+      defs
+      |> Map.get(k)
+      |> case do
+        {:abs, x, y} ->
+          {defs, {x, y}}
+
+        {:center, a, b} ->
+          {defs, {ax, ay}} = eval.(eval, defs, a)
+          {defs, {bx, by}} = eval.(eval, defs, b)
+
+          x = div(ax + bx, 2)
+          y = div(ay + by, 2)
+
+          {defs |> Map.put(k, {:abs, x, y}), {x, y}}
+
+        {:rel, base, {dx, dy}} ->
+          {defs, {bx, by}} = eval.(eval, defs, base)
+
+          x = bx + dx
+          y = by + dy
+
+          {defs |> Map.put(k, {:abs, x, y}), {x, y}}
+      end
+    end
+
+    eval.(eval, defs, if(part2, do: "PCR", else: "SHOVEL"))
+    |> elem(1)
+    |> then(&"#{elem(&1, 0)},#{elem(&1, 1)}")
+  end,
+  [
+    {
+      "A is at 10606,13707
+B is +17,-161 from A
+C is -91,+60 from D
+E is at 10379,13888
+G is +0,-0 from H
+SHOVEL is between F and C
+F is at 9960,13817
+D is between E and B",
+      "10185,13797",
+      :skip
+    }
+  ]
+)
+```
